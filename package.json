@@ -1,0 +1,35 @@
+{
+  "name": "mcp-ops-toolkit",
+  "version": "1.0.0",
+  "description": "Production-ready 30-minute Node.js + TypeScript MCP server boilerplate (stdio + HTTP/SSE) connecting AI agents to external REST/GraphQL metrics APIs, Google Sheets / Webhook sinks, and Slack ops alerts.",
+  "type": "module",
+  "license": "MIT",
+  "author": "David Del Rio Colin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gabrieldave/mcp-ops-toolkit.git"
+  },
+  "bin": {
+    "mcp-ops-toolkit": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "start:http": "MCP_TRANSPORT=http node dist/index.js",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "secret-scan": "node -e 'const fs=require(\"fs\"),p=require(\"path\");const rx=/(sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|gho_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_-]{10,}|whsec_[A-Za-z0-9]{8,}|xox[baprs]-[A-Za-z0-9-]+|BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY)/;let hits=0;function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){if([\".git\",\"node_modules\",\"dist\",\"dist-test\"].includes(e.name))continue;const f=p.join(d,e.name);if(e.isDirectory())walk(f);else if(rx.test(fs.readFileSync(f,\"utf8\"))){console.error(\"SECRET_HIT:\",f);hits++;}}}walk(\".\");console.log(\"SECRET_SCAN_HITS=\"+hits);if(hits>0)process.exit(1);'"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

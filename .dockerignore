@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.env
+.env.*
+secrets.*
+*.pem
+*.key
+.DS_Store

@@ -1,0 +1,21 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-test/
+*.tsbuildinfo
+
+# Secrets & Environment (CISO Zero-Secret Policy)
+.env
+.env.*
+!.env.example
+secrets.*
+*secret*
+*.pem
+*.key
+*.jks
+service-account*.json
+
+# OS & Logs
+.DS_Store
+*.log
+npm-debug.log*
