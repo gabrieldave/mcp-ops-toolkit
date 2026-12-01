@@ -177,6 +177,8 @@ For an ambiguous timeout or a Slack 5xx response, the delivery is marked `uncert
 
 See [docs/weekly-margin-demo-script.md](./docs/weekly-margin-demo-script.md) for the recording sequence.
 
+For the BairesDev-style client flow, see [examples/anthropic-client/README.md](./examples/anthropic-client/README.md). The Node.js client exposes the MCP tools to Claude, enforces the order margin-read then Slack-send, and blocks delivery unless the test-send flag is enabled.
+
 ---
 
 ## Connecting MCP Clients
