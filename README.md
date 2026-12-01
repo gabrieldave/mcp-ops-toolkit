@@ -34,7 +34,7 @@ flowchart LR
 
 - **Zero-Secret Context Hygiene:** Agents pass environment variable names (`authEnvVar`, `webhookEnvVar`), never raw API keys.
 - **Resilient HTTP Engine:** Native `fetch` with `AbortController` timeouts, exponential backoff + jitter, and `Retry-After` handling on `408`/`429`/`5xx`.
-- **SSRF Protection by Default:** Plain HTTP and private/cloud-metadata IP ranges are blocked unless explicitly allowed. The PostgREST URL is operator-configured and is the only integration that opts into private-network access.
+- **SSRF Protection by Default:** Plain HTTP and private/cloud-metadata IP ranges are blocked unless explicitly allowed. The PostgREST integration opts into private-network access only for its operator-configured internal URL. Keep `ALLOW_PRIVATE_NETWORKS=false` in production for agent-supplied API requests.
 - **Google Sheets Auth:** Native `node:crypto` RS256 Service Account JWT signing, without a Google SDK dependency.
 - **Durable Slack Idempotency:** Optional PostgreSQL reservation by channel + ISO week + report type. An ambiguous Slack POST is never retried automatically.
 - **Dual Transport + Container Ready:** Local `stdio` or remote Streamable HTTP (`/mcp`) + legacy SSE (`/sse`), with `GET /api/health` and optional constant-time Bearer token auth.
