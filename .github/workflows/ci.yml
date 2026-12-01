@@ -36,5 +36,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Syntax-check Anthropic client example
+        run: node --check examples/anthropic-client/index.mjs
+
       - name: Secret scan
         run: npm run secret-scan
