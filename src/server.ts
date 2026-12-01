@@ -8,6 +8,7 @@ import {
   runFetchExternalApiMetrics,
 } from "./tools/fetch-metrics.js";
 import { runSendOpsAlert, sendOpsAlertSchema } from "./tools/send-ops-alert.js";
+import { getWeeklyMarginSchema, runGetWeeklyMargin } from "./tools/weekly-margin.js";
 
 export const SERVER_NAME = "mcp-ops-toolkit";
 export const SERVER_VERSION = "1.0.0";
@@ -34,6 +35,26 @@ export function createOpsMcpServer(): McpServer {
       capabilities: {
         tools: {},
       },
+    },
+  );
+
+  server.registerTool(
+    "get_weekly_margin",
+    {
+      title: "Get Weekly Gross Margins (Google Sheets)",
+      description:
+        "Reads a weekly finance range from Google Sheets, calculates gross margin by account, and distinguishes below-target margins, zero sales, and missing costs. Thresholds are percentages, so use 25 for 25%.",
+      inputSchema: getWeeklyMarginSchema.shape,
+      annotations: {
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async (args) => {
+      const parsed = getWeeklyMarginSchema.parse(args);
+      const result = await runGetWeeklyMargin(parsed);
+      return toToolResult(result);
     },
   );
 
@@ -83,7 +104,7 @@ export function createOpsMcpServer(): McpServer {
     {
       title: "Send Structured Ops Alert (Slack)",
       description:
-        "Dispatches structured Slack Block Kit operational alerts with severity badges, KPI fields, runbook links, and exponential-backoff retry.",
+        "Dispatches Slack Block Kit alerts. For durable deduplication, provide idempotencyScope; the server reserves a unique channel/week/report row in PostgreSQL through a private PostgREST endpoint before sending.",
       inputSchema: sendOpsAlertSchema.shape,
       annotations: {
         readOnlyHint: false,
