@@ -68,15 +68,22 @@ async function main() {
 
   const finalText = [];
   const maxToolTurns = 8;
+  let exhaustedToolTurns = true;
 
   for (let turn = 0; turn < maxToolTurns; turn += 1) {
     const toolUses = response.content.filter((block) => block.type === "tool_use");
 
+    if (toolUses.length === 0) {
+      for (const block of response.content) {
+        if (block.type === "text") finalText.push(block.text);
+      }
+      exhaustedToolTurns = false;
+      break;
+    }
+
     for (const block of response.content) {
       if (block.type === "text") finalText.push(block.text);
     }
-
-    if (toolUses.length === 0) break;
 
     const toolResults = [];
 
@@ -85,6 +92,7 @@ async function main() {
       let isError = false;
 
       if (toolUse.name === "send_ops_alert") {
+        const scope = toolUse.input?.idempotencyScope;
         if (!latestMarginResult?.ok) {
           resultText = "Blocked: get_weekly_margin must succeed before a Slack alert.";
           isError = true;
@@ -94,8 +102,12 @@ async function main() {
         } else if (process.env.ALLOW_SLACK_SEND !== "true") {
           resultText = "Blocked: set ALLOW_SLACK_SEND=true in this client process to permit the test-channel Slack send.";
           isError = true;
-        } else if (toolUse.input?.idempotencyScope?.week !== latestMarginResult.week) {
-          resultText = "Blocked: the alert idempotency week must match the week returned by get_weekly_margin.";
+        } else if (
+          scope?.channel !== "ops-demo" ||
+          scope?.week !== latestMarginResult.week ||
+          scope?.reportType !== "weekly-margin"
+        ) {
+          resultText = "Blocked: idempotencyScope must match ops-demo, the returned ISO week, and weekly-margin.";
           isError = true;
         }
       }
@@ -141,8 +153,11 @@ async function main() {
     });
   }
 
-  for (const block of response.content) {
-    if (block.type === "text") finalText.push(block.text);
+  if (exhaustedToolTurns) {
+    for (const block of response.content) {
+      if (block.type === "text") finalText.push(block.text);
+    }
+    finalText.push(`Stopped after ${maxToolTurns} tool-use rounds.`);
   }
 
   process.stdout.write(`${finalText.join("\n")}\n`);
