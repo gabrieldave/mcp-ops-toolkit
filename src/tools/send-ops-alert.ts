@@ -118,9 +118,8 @@ function getIdempotencyStoreConfig(): IdempotencyStoreConfig {
 function buildDedupeKey(scope: SendOpsAlertInput["idempotencyScope"]): string | undefined {
   if (!scope) return undefined;
   return createHash("sha256")
-    .update(`${scope.channel}| ${scope.week}| ${scope.reportType}`)
-    .digest("hex")
-    .slice(0, 32);
+    .update(JSON.stringify([scope.channel, scope.week, scope.reportType]))
+    .digest("hex");
 }
 
 async function postgrestRequest<T>(
@@ -290,7 +289,10 @@ export function buildSlackPayload(input: SendOpsAlertInput, timestamp: string) {
 
 export async function runSendOpsAlert(input: SendOpsAlertInput) {
   const timestamp = new Date().toISOString();
-  const dedupeKey = input.dedupeKey ?? buildDedupeKey(input.idempotencyScope);
+  // The scope, not a caller-supplied string, determines the durable idempotency key.
+  const dedupeKey = input.idempotencyScope
+    ? buildDedupeKey(input.idempotencyScope)
+    : input.dedupeKey;
   const payloadInput = dedupeKey ? { ...input, dedupeKey } : input;
   const payload = buildSlackPayload(payloadInput, timestamp);
 
