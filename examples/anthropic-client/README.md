@@ -6,7 +6,7 @@ The client deliberately blocks Slack delivery unless `ALLOW_SLACK_SEND=true`. It
 
 ## Install
 
-Run these commands from this directory. The MCP client SDK is pinned to a patched v1 release; v1 releases earlier than 1.32.0 have a documented cross-origin redirect issue in HTTP client transports.
+Run these commands from this directory. The MCP client SDK is pinned to a patched v1 release. Versions earlier than 1.32.0 have a documented cross-origin redirect issue in HTTP client transports. See the [official security advisory](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-6prh-2h8m-c8cw).
 
 ```bash
 npm install @anthropic-ai/sdk @modelcontextprotocol/sdk@^1.32.0
