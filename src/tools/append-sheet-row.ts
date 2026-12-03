@@ -77,6 +77,10 @@ export const ROW_COLUMNS = [
   "metadata_json",
 ] as const;
 
+export function sanitizeSpreadsheetCell(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export async function runAppendStructuredSheetRow(input: AppendStructuredSheetRowInput) {
   const timestamp = input.timestamp ?? new Date().toISOString();
 
@@ -126,7 +130,8 @@ export async function runAppendStructuredSheetRow(input: AppendStructuredSheetRo
       const encodedRange = encodeURIComponent(input.sheetRange);
       const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
         spreadsheetId,
-      )}/values/${encodedRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+      )}/values/${encodedRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+      const safeSheetRow = rowValues.map(sanitizeSpreadsheetCell);
 
       const res = await fetchWithRetry<{
         spreadsheetId?: string;
@@ -139,7 +144,7 @@ export async function runAppendStructuredSheetRow(input: AppendStructuredSheetRo
         },
         body: JSON.stringify({
           majorDimension: "ROWS",
-          values: [rowValues],
+          values: [safeSheetRow],
         }),
         timeoutMs: 12_000,
         maxRetries: 3,

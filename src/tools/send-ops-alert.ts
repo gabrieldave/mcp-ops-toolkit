@@ -123,6 +123,28 @@ export function buildSlackPayload(input: SendOpsAlertInput, timestamp: string) {
   };
 }
 
+const ALLOWED_SLACK_HOSTS = new Set(["hooks.slack.com", "hooks.slack-gov.com"]);
+
+export function assertSlackWebhookUrl(webhookUrl: string): void {
+  if (
+    process.env.ALLOW_PRIVATE_NETWORKS === "true" ||
+    process.env.ALLOW_CUSTOM_SLACK_WEBHOOK_HOSTS === "true"
+  ) {
+    return;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(webhookUrl);
+  } catch {
+    throw new Error("Invalid Slack webhook URL.");
+  }
+  if (parsed.protocol !== "https:" || !ALLOWED_SLACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error(
+      `Slack webhook host "${parsed.hostname}" is not allowed. Expected hooks.slack.com (or set ALLOW_CUSTOM_SLACK_WEBHOOK_HOSTS=true).`,
+    );
+  }
+}
+
 export async function runSendOpsAlert(input: SendOpsAlertInput) {
   const timestamp = new Date().toISOString();
   const payload = buildSlackPayload(input, timestamp);
@@ -137,7 +159,10 @@ export async function runSendOpsAlert(input: SendOpsAlertInput) {
   }
 
   try {
-    const webhookUrl = resolveEnvSecret(input.webhookEnvVar);
+    const webhookUrl = resolveEnvSecret(input.webhookEnvVar, {
+      allowlistEnvVar: "ALLOWED_WEBHOOK_ENV_VARS",
+    });
+    assertSlackWebhookUrl(webhookUrl);
     const res = await fetchWithRetry(webhookUrl, {
       method: "POST",
       headers: {

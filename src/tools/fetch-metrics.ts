@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  assertSafeExtraHeaders,
   extractByDotPath,
   fetchWithRetry,
   HttpClientError,
@@ -96,6 +97,18 @@ export async function runFetchExternalApiMetrics(input: FetchExternalApiMetricsI
   }
 
   const method = input.mode === "graphql" ? "POST" : input.method;
+  try {
+    assertSafeExtraHeaders(input.extraHeaders);
+  } catch (err) {
+    return {
+      ok: false,
+      mode: input.mode,
+      url: targetUrl.toString(),
+      retryable: false,
+      error: err instanceof Error ? err.message : "Invalid extraHeaders.",
+    };
+  }
+
   const headers: Record<string, string> = {
     Accept: "application/json",
     "User-Agent": "mcp-ops-toolkit/1.0.0",
@@ -105,9 +118,21 @@ export async function runFetchExternalApiMetrics(input: FetchExternalApiMetricsI
   let authConfigured = false;
   if (input.authEnvVar && input.authScheme !== "None") {
     if (!input.dryRun) {
-      const secret = resolveEnvSecret(input.authEnvVar);
-      headers[input.authHeaderName] =
-        input.authScheme === "ApiKey" ? secret : `${input.authScheme} ${secret}`;
+      try {
+        const secret = resolveEnvSecret(input.authEnvVar, {
+          allowlistEnvVar: "ALLOWED_AUTH_ENV_VARS",
+        });
+        headers[input.authHeaderName] =
+          input.authScheme === "ApiKey" ? secret : `${input.authScheme} ${secret}`;
+      } catch (err) {
+        return {
+          ok: false,
+          mode: input.mode,
+          url: targetUrl.toString(),
+          retryable: false,
+          error: err instanceof Error ? err.message : "Failed to resolve authentication secret.",
+        };
+      }
     }
     authConfigured = true;
   }

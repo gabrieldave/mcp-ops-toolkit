@@ -1,26 +1,18 @@
 #!/usr/bin/env node
-import crypto from "node:crypto";
-import http, { IncomingMessage, ServerResponse } from "node:http";
+import http, { ServerResponse } from "node:http";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import {
+  assertHttpAuthConfigured,
+  HttpRequestError,
+  isAllowedOrigin,
+  isAuthorized,
+  readJsonBody,
+} from "./lib/http-security.js";
 import { createOpsMcpServer, SERVER_NAME, SERVER_VERSION } from "./server.js";
 
-function constantTimeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-function isAuthorized(req: IncomingMessage): boolean {
-  const expectedToken = process.env.MCP_HTTP_AUTH_TOKEN?.trim();
-  if (!expectedToken) return true;
-  const authHeader = req.headers.authorization ?? "";
-  const prefix = "Bearer ";
-  if (!authHeader.startsWith(prefix)) return false;
-  return constantTimeEqual(authHeader.slice(prefix.length).trim(), expectedToken);
-}
+const MAX_SSE_SESSIONS = Math.max(1, Number(process.env.MAX_SSE_SESSIONS ?? 100));
 
 function sendJson(res: ServerResponse, statusCode: number, body: Record<string, unknown>): void {
   const payload = JSON.stringify(body);
@@ -32,23 +24,6 @@ function sendJson(res: ServerResponse, statusCode: number, body: Record<string, 
   res.end(payload);
 }
 
-async function readJsonBody(req: IncomingMessage, maxBytes = 1_048_576): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    total += buf.length;
-    if (total > maxBytes) {
-      throw new Error("Request body exceeds 1MB limit");
-    }
-    chunks.push(buf);
-  }
-  if (chunks.length === 0) return undefined;
-  const raw = Buffer.concat(chunks).toString("utf8").trim();
-  if (!raw) return undefined;
-  return JSON.parse(raw);
-}
-
 async function startStdio(): Promise<void> {
   const server = createOpsMcpServer();
   const transport = new StdioServerTransport();
@@ -57,8 +32,10 @@ async function startStdio(): Promise<void> {
 }
 
 async function startHttpServer(): Promise<void> {
+  assertHttpAuthConfigured();
+
   const port = Number(process.env.PORT ?? process.env.MCP_PORT ?? 3000);
-  const host = process.env.HOST ?? "0.0.0.0";
+  const host = process.env.HOST ?? "127.0.0.1";
   const startedAt = Date.now();
   const sseSessions = new Map<string, SSEServerTransport>();
 
@@ -76,6 +53,11 @@ async function startHttpServer(): Promise<void> {
           uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
           activeSseSessions: sseSessions.size,
         });
+        return;
+      }
+
+      if (!isAllowedOrigin(req)) {
+        sendJson(res, 403, { error: "Forbidden: Origin not allowed" });
         return;
       }
 
@@ -103,6 +85,11 @@ async function startHttpServer(): Promise<void> {
 
       // Legacy SSE transport compatibility (/sse + /messages)
       if (req.method === "GET" && pathname === "/sse") {
+        if (sseSessions.size >= MAX_SSE_SESSIONS) {
+          sendJson(res, 503, { error: "Too many active SSE sessions" });
+          return;
+        }
+        req.setTimeout(0);
         const transport = new SSEServerTransport("/messages", res);
         const server = createOpsMcpServer();
         sseSessions.set(transport.sessionId, transport);
@@ -132,12 +119,18 @@ async function startHttpServer(): Promise<void> {
       });
     } catch (err) {
       if (!res.headersSent) {
-        sendJson(res, 500, {
-          error: err instanceof Error ? err.message : "Internal Server Error",
-        });
+        if (err instanceof HttpRequestError) {
+          sendJson(res, err.statusCode, { error: err.message });
+        } else {
+          console.error(`[${SERVER_NAME}] Unhandled HTTP error:`, err);
+          sendJson(res, 500, { error: "Internal Server Error" });
+        }
       }
     }
   });
+
+  httpServer.headersTimeout = 15_000;
+  httpServer.keepAliveTimeout = 60_000;
 
   httpServer.listen(port, host, () => {
     console.error(
