@@ -27,7 +27,7 @@ export const appendStructuredSheetRowSchema = z.object({
     .max(4000)
     .describe("Concise human-readable summary of the call transcript, report, or event."),
   metrics: z
-    .record(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
     .default({})
     .describe("Validated scalar key-value metrics (e.g., { revenueUsd: 12450, grossMarginPct: 68.4 })."),
   tags: z
@@ -36,7 +36,7 @@ export const appendStructuredSheetRowSchema = z.object({
     .default([])
     .describe("Structured labels for segmentation (e.g., ['q4', 'enterprise', 'margin-alert'])."),
   metadata: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .default({})
     .describe("Additional structured JSON context (call ID, account ID, owner, etc.)."),
   spreadsheetId: z

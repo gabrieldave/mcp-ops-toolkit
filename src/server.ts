@@ -46,6 +46,7 @@ export function createOpsMcpServer(): McpServer {
       inputSchema: fetchExternalApiMetricsSchema.shape,
       annotations: {
         readOnlyHint: true,
+        destructiveHint: false,
         idempotentHint: true,
         openWorldHint: true,
       },

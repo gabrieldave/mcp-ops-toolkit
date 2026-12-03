@@ -14,7 +14,7 @@ export const fetchExternalApiMetricsSchema = z.object({
     .default("GET")
     .describe("HTTP method for REST requests. GraphQL automatically uses POST."),
   queryParams: z
-    .record(z.union([z.string(), z.number(), z.boolean()]))
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
     .optional()
     .describe("Optional URL query parameters for REST endpoints."),
   graphqlQuery: z
@@ -23,11 +23,11 @@ export const fetchExternalApiMetricsSchema = z.object({
     .optional()
     .describe("GraphQL query or mutation document (required when mode='graphql')."),
   graphqlVariables: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .optional()
     .describe("Optional variables object for GraphQL requests."),
   body: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .optional()
     .describe("Optional JSON request body for REST POST requests."),
   authEnvVar: z
@@ -48,7 +48,7 @@ export const fetchExternalApiMetricsSchema = z.object({
     .default("Authorization")
     .describe("Header name for credentials (default: Authorization; e.g., X-API-Key for ApiKey)."),
   extraHeaders: z
-    .record(z.string())
+    .record(z.string(), z.string())
     .optional()
     .describe("Optional non-secret request headers (e.g., Stripe-Version, X-Account-Id)."),
   extractPath: z

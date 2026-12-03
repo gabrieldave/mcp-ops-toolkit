@@ -19,7 +19,7 @@ export const sendOpsAlertSchema = z.object({
     .default("production")
     .describe("Target runtime environment."),
   metrics: z
-    .record(z.union([z.string(), z.number(), z.boolean()]))
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
     .optional()
     .describe("Optional compact key-value metrics displayed as structured Slack fields."),
   actionUrl: z
