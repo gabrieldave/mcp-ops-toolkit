@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 640" width="1240" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">mcp-ops-toolkit Architecture &amp; Main Execution Flow</title>
+  <desc id="desc">Editable architecture diagram tracing an MCP tool call from an MCP Client through src/index.ts, src/lib/http-security.ts, src/server.ts, the three tool handlers, and outbound guards in src/lib/http.ts and src/lib/google-auth.ts to External APIs, Google Sheets/Webhooks, and Slack.</desc>
+
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; }
+      .frame { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; rx: 14; }
+      .zone { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1.25; stroke-dasharray: 5 4; rx: 12; }
+      .node { fill: #FFFFFF; stroke: #334155; stroke-width: 1.6; rx: 10; }
+      .node-dark { fill: #0F172A; stroke: #0F172A; stroke-width: 1.6; rx: 10; }
+      .node-blue { fill: #EFF6FF; stroke: #2563EB; stroke-width: 1.6; rx: 10; }
+      .node-green { fill: #ECFDF5; stroke: #059669; stroke-width: 1.6; rx: 10; }
+      .node-amber { fill: #FFFBEB; stroke: #D97706; stroke-width: 1.6; rx: 10; }
+      .node-ext { fill: #FFFFFF; stroke: #64748B; stroke-width: 1.5; rx: 10; }
+      .h1 { font: 700 18px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+      .sub { font: 500 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .zone-label { font: 700 11px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; letter-spacing: 0.06em; }
+      .title { font: 700 13px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0F172A; }
+      .title-white { font: 700 13px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #F8FAFC; }
+      .mono { font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #334155; }
+      .mono-light { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #CBD5E1; }
+      .desc { font: 400 11px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .edge-label { font: 600 10px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #1E293B; }
+      .edge-bg { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; rx: 4; }
+      .line-slate { fill: none; stroke: #334155; stroke-width: 1.8; }
+      .line-blue { fill: none; stroke: #2563EB; stroke-width: 1.8; }
+      .line-green { fill: none; stroke: #059669; stroke-width: 1.8; }
+      .line-amber { fill: none; stroke: #D97706; stroke-width: 1.8; }
+    </style>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect class="bg" x="0" y="0" width="1240" height="640" rx="16"/>
+  <rect class="frame" x="12" y="12" width="1216" height="616"/>
+
+  <!-- Header -->
+  <text class="h1" x="36" y="46">mcp-ops-toolkit — Main Request &amp; Security Execution Flow</text>
+  <text class="sub" x="36" y="66">Traces a tool invocation from an MCP client through transport guards, Zod v4 validation, tool handlers, and outbound SSRF/secret controls.</text>
+
+  <!-- Server Boundary Zone -->
+  <rect class="zone" x="218" y="88" width="762" height="516"/>
+  <text class="zone-label" x="236" y="109">MCP-OPS-TOOLKIT RUNTIME (NODE.JS &gt;= 20)</text>
+
+  <!-- 1. MCP Client -->
+  <rect class="node" x="32" y="264" width="144" height="122"/>
+  <text class="title" x="104" y="292" text-anchor="middle">MCP Client</text>
+  <text class="desc" x="104" y="311" text-anchor="middle">Claude Code / Cursor</text>
+  <text class="desc" x="104" y="327" text-anchor="middle">or HTTP JSON-RPC</text>
+  <text class="mono" x="104" y="352" text-anchor="middle">tools/list</text>
+  <text class="mono" x="104" y="369" text-anchor="middle">tools/call</text>
+
+  <!-- 2. Entrypoint & HTTP Security -->
+  <rect class="node-dark" x="238" y="148" width="218" height="118"/>
+  <text class="title-white" x="347" y="174" text-anchor="middle">Transport Entrypoint</text>
+  <text class="mono-light" x="347" y="193" text-anchor="middle">src/index.ts</text>
+  <text class="mono-light" x="347" y="213" text-anchor="middle">startStdio() | startHttpServer()</text>
+  <text class="mono-light" x="347" y="232" text-anchor="middle">GET /api/health · /mcp · /sse</text>
+  <text class="mono-light" x="347" y="250" text-anchor="middle">MAX_SSE_SESSIONS cap</text>
+
+  <rect class="node" x="238" y="318" width="218" height="112"/>
+  <text class="title" x="347" y="342" text-anchor="middle">HTTP Security Gate</text>
+  <text class="mono" x="347" y="360" text-anchor="middle">src/lib/http-security.ts</text>
+  <text class="desc" x="347" y="380" text-anchor="middle">assertHttpAuthConfigured()</text>
+  <text class="desc" x="347" y="396" text-anchor="middle">isAllowedOrigin() · isAuthorized()</text>
+  <text class="desc" x="347" y="412" text-anchor="middle">readJsonBody() (1 MB / 400 / 413)</text>
+
+  <!-- 3. MCP Server Registry -->
+  <rect class="node" x="238" y="478" width="218" height="106"/>
+  <text class="title" x="347" y="502" text-anchor="middle">Tool Registry &amp; Router</text>
+  <text class="mono" x="347" y="520" text-anchor="middle">src/server.ts</text>
+  <text class="desc" x="347" y="539" text-anchor="middle">createOpsMcpServer()</text>
+  <text class="desc" x="347" y="555" text-anchor="middle">Zod v4 parse + 4 boolean hints</text>
+  <text class="desc" x="347" y="571" text-anchor="middle">toToolResult() → JSON + isError</text>
+
+  <!-- 4. Tool Handlers -->
+  <rect class="node-blue" x="526" y="130" width="218" height="114"/>
+  <text class="title" x="635" y="153" text-anchor="middle">fetch_external_api_metrics</text>
+  <text class="mono" x="635" y="171" text-anchor="middle">src/tools/fetch-metrics.ts</text>
+  <text class="desc" x="635" y="191" text-anchor="middle">runFetchExternalApiMetrics()</text>
+  <text class="desc" x="635" y="207" text-anchor="middle">REST/GraphQL · extractPath</text>
+  <text class="desc" x="635" y="223" text-anchor="middle">authEnvVar · extraHeaders check</text>
+
+  <rect class="node-green" x="526" y="274" width="218" height="118"/>
+  <text class="title" x="635" y="297" text-anchor="middle">append_structured_sheet_row</text>
+  <text class="mono" x="635" y="315" text-anchor="middle">src/tools/append-sheet-row.ts</text>
+  <text class="desc" x="635" y="335" text-anchor="middle">runAppendStructuredSheetRow()</text>
+  <text class="desc" x="635" y="351" text-anchor="middle">7-column row · RAW mode</text>
+  <text class="desc" x="635" y="367" text-anchor="middle">sanitizeSpreadsheetCell() · idemp.</text>
+
+  <rect class="node-amber" x="526" y="426" width="218" height="114"/>
+  <text class="title" x="635" y="449" text-anchor="middle">send_ops_alert</text>
+  <text class="mono" x="635" y="467" text-anchor="middle">src/tools/send-ops-alert.ts</text>
+  <text class="desc" x="635" y="487" text-anchor="middle">buildSlackPayload()</text>
+  <text class="desc" x="635" y="503" text-anchor="middle">assertSlackWebhookUrl()</text>
+  <text class="desc" x="635" y="519" text-anchor="middle">runSendOpsAlert() · Block Kit</text>
+
+  <!-- 5. Outbound Guards & Auth -->
+  <rect class="node" x="816" y="156" width="146" height="176"/>
+  <text class="title" x="889" y="180" text-anchor="middle">HTTP Engine</text>
+  <text class="mono" x="889" y="198" text-anchor="middle">src/lib/http.ts</text>
+  <text class="desc" x="889" y="220" text-anchor="middle">assertSafeUrlWithDns()</text>
+  <text class="desc" x="889" y="237" text-anchor="middle">No 3xx redirects</text>
+  <text class="desc" x="889" y="254" text-anchor="middle">resolveEnvSecret()</text>
+  <text class="desc" x="889" y="271" text-anchor="middle">fetchWithRetry()</text>
+  <text class="desc" x="889" y="288" text-anchor="middle">5 MiB cap · backoff</text>
+  <text class="desc" x="889" y="305" text-anchor="middle">sanitizePreview()</text>
+
+  <rect class="node-green" x="816" y="388" width="146" height="110"/>
+  <text class="title" x="889" y="412" text-anchor="middle">Google Auth</text>
+  <text class="mono" x="889" y="430" text-anchor="middle">src/lib/google-auth.ts</text>
+  <text class="desc" x="889" y="451" text-anchor="middle">RS256 JWT via</text>
+  <text class="desc" x="889" y="467" text-anchor="middle">node:crypto</text>
+  <text class="desc" x="889" y="483" text-anchor="middle">OAuth2 token cache</text>
+
+  <!-- 6. External Targets -->
+  <rect class="node-ext" x="1044" y="138" width="160" height="92"/>
+  <text class="title" x="1124" y="164" text-anchor="middle">External APIs</text>
+  <text class="desc" x="1124" y="184" text-anchor="middle">REST / GraphQL HTTPS</text>
+  <text class="desc" x="1124" y="202" text-anchor="middle">Stripe · Ads · SaaS</text>
+
+  <rect class="node-ext" x="1044" y="282" width="160" height="96"/>
+  <text class="title" x="1124" y="308" text-anchor="middle">Sheets / Webhook</text>
+  <text class="desc" x="1124" y="328" text-anchor="middle">sheets.googleapis.com</text>
+  <text class="desc" x="1124" y="346" text-anchor="middle">or n8n / Make / REST</text>
+  <text class="desc" x="1124" y="363" text-anchor="middle">POST 7-column row</text>
+
+  <rect class="node-ext" x="1044" y="432" width="160" height="92"/>
+  <text class="title" x="1124" y="458" text-anchor="middle">Slack Webhook</text>
+  <text class="desc" x="1124" y="478" text-anchor="middle">hooks.slack.com</text>
+  <text class="desc" x="1124" y="496" text-anchor="middle">Block Kit Ops Alert</text>
+
+  <!-- Arrows & Labeled Operations -->
+  <!-- Client -> Entrypoint -->
+  <path class="line-slate" d="M 176 300 L 204 300 L 204 206 L 236 206" marker-end="url(#arrow-slate)"/>
+  <rect class="edge-bg" x="122" y="174" width="96" height="22"/>
+  <text class="edge-label" x="170" y="189" text-anchor="middle">JSON-RPC req</text>
+
+  <!-- Entrypoint -> HTTP Security -->
+  <path class="line-slate" d="M 347 266 L 347 316" marker-end="url(#arrow-slate)"/>
+  <rect class="edge-bg" x="286" y="280" width="122" height="20"/>
+  <text class="edge-label" x="347" y="294" text-anchor="middle">Origin + Bearer check</text>
+
+  <!-- HTTP Security -> Server Registry -->
+  <path class="line-slate" d="M 347 430 L 347 476" marker-end="url(#arrow-slate)"/>
+  <rect class="edge-bg" x="291" y="442" width="112" height="20"/>
+  <text class="edge-label" x="347" y="456" text-anchor="middle">Validated request</text>
+
+  <!-- Server Registry -> Client (Response) -->
+  <path class="line-slate" d="M 238 532 L 104 532 L 104 388" marker-end="url(#arrow-slate)"/>
+  <rect class="edge-bg" x="38" y="452" width="132" height="34"/>
+  <text class="edge-label" x="104" y="466" text-anchor="middle">CallToolResult</text>
+  <text class="desc" x="104" y="480" text-anchor="middle">(JSON + isError)</text>
+
+  <!-- Server Registry -> 3 Tools -->
+  <path class="line-blue" d="M 456 504 L 486 504 L 486 186 L 524 186" marker-end="url(#arrow-blue)"/>
+  <path class="line-green" d="M 456 520 L 496 520 L 496 333 L 524 333" marker-end="url(#arrow-green)"/>
+  <path class="line-amber" d="M 456 536 L 506 536 L 506 483 L 524 483" marker-end="url(#arrow-amber)"/>
+  <rect class="edge-bg" x="462" y="384" width="54" height="32"/>
+  <text class="edge-label" x="489" y="398" text-anchor="middle">Zod v4</text>
+  <text class="edge-label" x="489" y="410" text-anchor="middle">args</text>
+
+  <!-- Tools -> HTTP Engine & Google Auth -->
+  <path class="line-blue" d="M 744 186 L 814 186" marker-end="url(#arrow-blue)"/>
+  <rect class="edge-bg" x="752" y="160" width="56" height="20"/>
+  <text class="edge-label" x="780" y="174" text-anchor="middle">API req</text>
+
+  <path class="line-green" d="M 744 302 L 814 302" marker-end="url(#arrow-green)"/>
+  <rect class="edge-bg" x="751" y="276" width="58" height="20"/>
+  <text class="edge-label" x="780" y="290" text-anchor="middle">Row req</text>
+
+  <path class="line-green" d="M 744 358 L 792 358 L 792 443 L 814 443" marker-end="url(#arrow-green)"/>
+  <rect class="edge-bg" x="765" y="408" width="49" height="20"/>
+  <text class="edge-label" x="789" y="422" text-anchor="middle">OAuth</text>
+
+  <path class="line-amber" d="M 744 483 L 758 483 L 758 320 L 814 320" marker-end="url(#arrow-amber)"/>
+  <rect class="edge-bg" x="745" y="454" width="54" height="20"/>
+  <text class="edge-label" x="772" y="468" text-anchor="middle">Block Kit</text>
+
+  <!-- Google Auth -> HTTP Engine (token exchange) -->
+  <path class="line-green" d="M 889 388 L 889 334" marker-end="url(#arrow-green)"/>
+  <rect class="edge-bg" x="837" y="350" width="104" height="20"/>
+  <text class="edge-label" x="889" y="364" text-anchor="middle">JWT → access token</text>
+
+  <!-- HTTP Engine -> External Targets (clean non-overlapping channels) -->
+  <!-- Blue channel: straight to External APIs -->
+  <path class="line-blue" d="M 962 184 L 1042 184" marker-end="url(#arrow-blue)"/>
+  <rect class="edge-bg" x="974" y="158" width="56" height="20"/>
+  <text class="edge-label" x="1002" y="172" text-anchor="middle">HTTPS API</text>
+
+  <!-- Green channel: x=1016 down to Sheets/Webhook -->
+  <path class="line-green" d="M 962 246 L 1016 246 L 1016 330 L 1042 330" marker-end="url(#arrow-green)"/>
+  <rect class="edge-bg" x="976" y="256" width="58" height="20"/>
+  <text class="edge-label" x="1005" y="270" text-anchor="middle">POST row</text>
+
+  <!-- Amber channel: x=992 down to Slack Webhook (below POST row pill, zero overlap) -->
+  <path class="line-amber" d="M 962 296 L 992 296 L 992 478 L 1042 478" marker-end="url(#arrow-amber)"/>
+  <rect class="edge-bg" x="965" y="438" width="56" height="20"/>
+  <text class="edge-label" x="993" y="452" text-anchor="middle">POST alert</text>
+</svg>
