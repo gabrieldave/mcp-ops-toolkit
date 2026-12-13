@@ -1,23 +1,46 @@
 {
-  "name": "mcp-ops-toolkit",
+  "name": "@byblackeye/mcp-ops-toolkit",
   "version": "1.0.0",
   "description": "Production-ready 30-minute Node.js + TypeScript MCP server boilerplate (stdio + HTTP/SSE) connecting AI agents to external REST/GraphQL metrics APIs, Google Sheets / Webhook sinks, and Slack ops alerts.",
   "type": "module",
   "license": "MIT",
   "author": "David Del Rio Colin",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/gabrieldave/mcp-ops-toolkit.git"
+    "url": "git+https://github.com/gabrieldave/mcp-ops-toolkit.git"
   },
+  "homepage": "https://github.com/gabrieldave/mcp-ops-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/gabrieldave/mcp-ops-toolkit/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "codex",
+    "openai-codex",
+    "opencode",
+    "devops",
+    "typescript",
+    "security"
+  ],
   "bin": {
-    "mcp-ops-toolkit": "./dist/index.js"
+    "mcp-ops-toolkit": "dist/index.js"
   },
-  "main": "./dist/index.js",
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt"
+  ],
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"import('node:fs').then((fs) => fs.chmodSync('dist/index.js', 0o755))\"",
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
     "start:http": "MCP_TRANSPORT=http node dist/index.js",

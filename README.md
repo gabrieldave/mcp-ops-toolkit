@@ -1,15 +1,17 @@
 <div align="center">
 
-# mcp-ops-toolkit
+# @byblackeye/mcp-ops-toolkit
 
 **Connect AI agents to REST/GraphQL APIs, Google Sheets / webhooks, and Slack alerts through a hardened Node.js + TypeScript MCP server.**
 
 Dual-transport Model Context Protocol server (`stdio` and Streamable HTTP/SSE) with Zod v4 validation, environment-variable credential indirection, DNS/redirect SSRF guards, and fail-closed HTTP authentication.
 
+[![npm version](https://img.shields.io/npm/v/%40byblackeye%2Fmcp-ops-toolkit?style=flat-square&logo=npm&color=CB3837)](https://www.npmjs.com/package/@byblackeye/mcp-ops-toolkit)
+[![CI](https://img.shields.io/github/actions/workflow/status/gabrieldave/mcp-ops-toolkit/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/gabrieldave/mcp-ops-toolkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
 [![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MCP SDK 1.x](https://img.shields.io/badge/MCP_SDK-1.x-111827?style=flat-square)](https://modelcontextprotocol.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
 
 <br />
 
@@ -23,38 +25,61 @@ Dual-transport Model Context Protocol server (`stdio` and Streamable HTTP/SSE) w
 
 Connecting an AI agent directly to production APIs, spreadsheets, and Slack channels introduces recurring operational risks: raw API keys leaking into prompts, unguarded outbound HTTP calls reaching private/cloud-metadata IPs, unauthenticated HTTP endpoints left open on `0.0.0.0`, and untrusted text triggering spreadsheet formulas.
 
-`mcp-ops-toolkit` packages three production-focused MCP tools into a single TypeScript server so agents can **pull metrics**, **persist structured rows**, and **dispatch operational alerts** safely from `stdio` (Claude Code, Cursor) or remote Streamable HTTP/SSE (Docker, VPS).
+`mcp-ops-toolkit` packages three production-focused MCP tools into a single TypeScript server so agents can **pull metrics**, **persist structured rows**, and **dispatch operational alerts** safely from `stdio` (OpenAI Codex CLI, OpenCode, Claude Desktop, Cursor, Antigravity) or remote Streamable HTTP/SSE (Docker, VPS).
 
-> **Distribution & Branch Status:** This repository is currently distributed from source and via the included [`Dockerfile`](./Dockerfile) (no published npm package or GitHub Releases yet). This README documents the `main` branch. Experimental weekly-margin tooling exists separately on the `feat/weekly-margin-mcp` branch and is not part of `main`.
+> **Distribution & Branch Status:** Published on npm as [`@byblackeye/mcp-ops-toolkit`](https://www.npmjs.com/package/@byblackeye/mcp-ops-toolkit), distributed via [GitHub Releases](https://github.com/gabrieldave/mcp-ops-toolkit/releases), and deployable via the included [`Dockerfile`](./Dockerfile). This README documents the `main` branch. Experimental weekly-margin tooling exists separately on the `feat/weekly-margin-mcp` branch and is not part of `main`.
 
 ---
 
-## Quick Start (First Observable Result)
+## Quick Start (Zero-Clone `npx` & First Observable Result)
 
 ### Requirements
 
-- [Node.js](https://nodejs.org/) `>= 20.0.0` and `npm`
+- [Node.js](https://nodejs.org/) `>= 20.0.0` and `npm` / `npx`
 - Optional: Docker (for containerized HTTP/SSE deployment)
 
-### 1. Install, build, and run offline tests
+### 1. Run directly via `npx` (no repository clone required)
 
 ```bash
-git clone https://github.com/gabrieldave/mcp-ops-toolkit.git
-cd mcp-ops-toolkit
-cp .env.example .env
-npm ci
-npm run build
-npm test
+npx -y @byblackeye/mcp-ops-toolkit
 ```
 
-All 28 unit and offline integration tests run without real credentials or external internet calls.
+Or connect immediately from your MCP client:
 
-### 2. Start the server in HTTP mode and call your first tool
+#### OpenAI Codex CLI (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.mcp_ops_toolkit]
+command = "npx"
+args = ["-y", "@byblackeye/mcp-ops-toolkit"]
+```
+
+To supply optional credentials to the MCP server in Codex CLI, add an `[mcp_servers.mcp_ops_toolkit.env]` table with only the environment variables your tools need (e.g., `METRICS_API_TOKEN`, `OPS_SHEET_WEBHOOK_URL`, `SLACK_WEBHOOK_URL`).
+
+#### OpenCode / Claude Desktop / Cursor / Antigravity (`mcpServers` JSON)
+
+```json
+{
+  "mcpServers": {
+    "mcp-ops-toolkit": {
+      "command": "npx",
+      "args": ["-y", "@byblackeye/mcp-ops-toolkit"],
+      "env": {
+        "METRICS_API_TOKEN": "replace-with-api-token",
+        "OPS_SHEET_WEBHOOK_URL": "https://hooks.example.com/webhook/sheet-sink",
+        "SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/T00000000/B00000000/example"
+      }
+    }
+  }
+}
+```
+
+### 2. Start in HTTP mode and call your first tool
 
 In HTTP mode, the server **fails closed** unless `MCP_HTTP_AUTH_TOKEN` is set (or `ALLOW_UNAUTHENTICATED_HTTP=true` is explicitly enabled for local development):
 
 ```bash
-MCP_TRANSPORT=http HOST=127.0.0.1 PORT=3000 MCP_HTTP_AUTH_TOKEN="replace-with-local-token" npm start
+MCP_TRANSPORT=http HOST=127.0.0.1 PORT=3000 MCP_HTTP_AUTH_TOKEN="replace-with-local-token" npx -y @byblackeye/mcp-ops-toolkit
 ```
 
 Verify the health endpoint in another terminal:
@@ -100,25 +125,7 @@ event: message
 data: {"result":{"content":[{"type":"text","text":"{\n  \"ok\": true,\n  \"dryRun\": true,\n  \"requestPlan\": {\n    \"mode\": \"rest\",\n    \"method\": \"GET\",\n    \"url\": \"https://api.example.com/v1/metrics\",\n    \"authConfigured\": true,\n    \"authEnvVar\": \"METRICS_API_TOKEN\",\n    \"authHeaderName\": \"Authorization\",\n    \"extractPath\": \"data.summary\",\n    \"timeoutMs\": 10000,\n    \"maxRetries\": 3,\n    \"hasBody\": false\n  }\n}"}],"isError":false},"jsonrpc":"2.0","id":1}
 ```
 
-### 3. Connect from Claude Code, Cursor, or Docker
-
-**Local `stdio` mode (`.cursor/mcp.json` or Claude Desktop):**
-
-```json
-{
-  "mcpServers": {
-    "mcp-ops-toolkit": {
-      "command": "node",
-      "args": ["/path/to/mcp-ops-toolkit/dist/index.js"],
-      "env": {
-        "METRICS_API_TOKEN": "replace-with-api-token",
-        "OPS_SHEET_WEBHOOK_URL": "https://hooks.example.com/webhook/sheet-sink",
-        "SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/T00000000/B00000000/example"
-      }
-    }
-  }
-}
-```
+### 3. Remote Streamable HTTP, Docker, or Build from Source
 
 **Remote Streamable HTTP client (`/mcp`):**
 
@@ -141,6 +148,19 @@ data: {"result":{"content":[{"type":"text","text":"{\n  \"ok\": true,\n  \"dryRu
 docker build -t mcp-ops-toolkit .
 docker run --rm -p 3000:3000 --env-file .env mcp-ops-toolkit
 ```
+
+**Build and run offline tests from source:**
+
+```bash
+git clone https://github.com/gabrieldave/mcp-ops-toolkit.git
+cd mcp-ops-toolkit
+cp .env.example .env
+npm ci
+npm run build
+npm test
+```
+
+All 28 unit and offline integration tests run without real credentials or external internet calls.
 
 > Agent usage instructions and recommended multi-tool chaining patterns live in [`SKILL.md`](./SKILL.md).
 
@@ -267,11 +287,11 @@ npm audit --omit=dev  # Production dependency audit (0 vulnerabilities)
 npm run secret-scan   # Fails if credential patterns appear in tracked files
 ```
 
-There is no dedicated `CONTRIBUTING.md` or `SECURITY.md` file in this repository yet. Please report bugs or security concerns via [GitHub Issues](https://github.com/gabrieldave/mcp-ops-toolkit) (avoid posting live credentials or sensitive payloads in public issues).
+Please report bugs or feature requests via [GitHub Issues](https://github.com/gabrieldave/mcp-ops-toolkit/issues). For security vulnerabilities, follow the responsible disclosure process in [`SECURITY.md`](./SECURITY.md) (`security@byblackeye.com`) instead of opening a public issue.
 
 ---
 
 ## Credits & License
 
-- Maintained by **David Del Rio Colin** ([github.com/gabrieldave](https://github.com/gabrieldave)).
-- Released under the [MIT License](./LICENSE).
+- Maintained by **BLACK EYE Software** / **David Del Rio Colin** ([github.com/gabrieldave](https://github.com/gabrieldave)).
+- Released under the [MIT License](./LICENSE). See [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt) for runtime dependency attributions.
