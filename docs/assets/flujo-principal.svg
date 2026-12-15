@@ -57,8 +57,8 @@
   <!-- 1. MCP Client -->
   <rect class="node" x="32" y="264" width="144" height="122"/>
   <text class="title" x="104" y="292" text-anchor="middle">MCP Client</text>
-  <text class="desc" x="104" y="311" text-anchor="middle">Claude Code / Cursor</text>
-  <text class="desc" x="104" y="327" text-anchor="middle">or HTTP JSON-RPC</text>
+  <text class="desc" x="104" y="311" text-anchor="middle">Codex · OpenCode · Claude</text>
+  <text class="desc" x="104" y="327" text-anchor="middle">Cursor · Antigravity · HTTP</text>
   <text class="mono" x="104" y="352" text-anchor="middle">tools/list</text>
   <text class="mono" x="104" y="369" text-anchor="middle">tools/call</text>
 

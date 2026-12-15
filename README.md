@@ -1,5 +1,7 @@
 <div align="center">
 
+**English** · [Español](./README.es.md)
+
 # @byblackeye/mcp-ops-toolkit
 
 **Connect AI agents to REST/GraphQL APIs, Google Sheets / webhooks, and Slack alerts through a hardened Node.js + TypeScript MCP server.**
@@ -8,14 +10,12 @@ Dual-transport Model Context Protocol server (`stdio` and Streamable HTTP/SSE) w
 
 [![npm version](https://img.shields.io/npm/v/%40byblackeye%2Fmcp-ops-toolkit?style=flat-square&logo=npm&color=CB3837)](https://www.npmjs.com/package/@byblackeye/mcp-ops-toolkit)
 [![CI](https://img.shields.io/github/actions/workflow/status/gabrieldave/mcp-ops-toolkit/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/gabrieldave/mcp-ops-toolkit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
-[![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![MCP SDK 1.x](https://img.shields.io/badge/MCP_SDK-1.x-111827?style=flat-square)](https://modelcontextprotocol.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](./LICENSE)
+[![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-059669?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 
 <br />
 
-<img src="./docs/assets/portada.png" alt="mcp-ops-toolkit overview showing an AI agent calling fetch_external_api_metrics over stdio or HTTP through the hardened MCP Server to reach REST/GraphQL APIs, Google Sheets or webhooks, and Slack operational alerts" width="900" />
+<img src="./docs/assets/portada.png" alt="mcp-ops-toolkit overview showing an AI agent calling fetch_external_api_metrics over stdio or HTTP through the hardened MCP Server to reach REST/GraphQL APIs, Google Sheets or webhooks, and Slack operational alerts" width="760" />
 
 </div>
 
